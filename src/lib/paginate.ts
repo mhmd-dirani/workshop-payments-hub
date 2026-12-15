@@ -11,12 +11,13 @@ export async function fetchAllPages<T>(
   queryPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>
 ): Promise<T[]> {
   const rows: T[] = [];
-  for (let from = 0; ; from += SUPABASE_ROW_LIMIT) {
+  for (let from = 0; ;) {
     const { data, error } = await queryPage(from, from + SUPABASE_ROW_LIMIT - 1);
     if (error) throw error;
     const page = data || [];
     rows.push(...page);
-    if (page.length < SUPABASE_ROW_LIMIT) break;
+    if (page.length === 0) break;
+    from += page.length;
   }
   return rows;
 }

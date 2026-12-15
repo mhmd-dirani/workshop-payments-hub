@@ -33,6 +33,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { mirrorWorkshopFileToDrive } from '@/lib/mirror-workshop-file';
+import { fetchWorkshopExportData } from '@/lib/workshop-export-data';
 
 type WorkshopFileCategory = 'file' | 'receipt' | 'check';
 
@@ -240,11 +241,10 @@ export default function WorkshopFilesManager({ workshopId, workshopName }: Works
       const zip = new JSZip();
       const safeName = workshopName || 'workshop';
 
-      // 1) Download uploaded storage files - fetch ALL files from DB directly
-      const { data: dbFiles } = await supabase
-        .from('workshop_files')
-        .select('*')
-        .eq('workshop_id', workshopId);
+      // Finish all paginated reads before offering a download; a failed page
+      // must not produce a silently incomplete financial report.
+      const { dbFiles, workersData, profilesData, attendanceData, adjustmentsData, paymentsData, incomeData } =
+        await fetchWorkshopExportData(workshopId);
 
       if (dbFiles && dbFiles.length > 0) {
         // Download files in parallel batches of 5
@@ -274,21 +274,13 @@ export default function WorkshopFilesManager({ workshopId, workshopName }: Works
       }
 
       // 2) Fetch workers map (id -> name)
-      const { data: workersData } = await supabase.from('workers').select('id, name, category');
       const workerMap = new Map(workersData?.map(w => [w.id, w.name]) || []);
       const workerCatMap = new Map(workersData?.map(w => [w.id, w.category]) || []);
 
       // 3) Fetch profiles map (user_id -> full_name)
-      const { data: profilesData } = await supabase.from('profiles').select('user_id, full_name');
       const profileMap = new Map(profilesData?.map(p => [p.user_id, p.full_name || 'Unknown']) || []);
 
       // 4) Attendance CSV - grouped by date
-      const { data: attendanceData } = await supabase
-        .from('attendance')
-        .select('*')
-        .eq('workshop_id', workshopId)
-        .order('work_date', { ascending: true });
-
       if (attendanceData && attendanceData.length > 0) {
         const csvHeader = 'Date,Worker,Category,Hours,Hourly Rate,Daily Salary,Extra,Description,Paid';
         const csvRows: string[] = [];
@@ -301,12 +293,6 @@ export default function WorkshopFilesManager({ workshopId, workshopName }: Works
       }
 
       // 5) Worker Adjustments CSV - grouped by date
-      const { data: adjustmentsData } = await supabase
-        .from('worker_adjustments')
-        .select('*')
-        .eq('workshop_id', workshopId)
-        .order('work_date', { ascending: true });
-
       if (adjustmentsData && adjustmentsData.length > 0) {
         const csvHeader = 'Date,Worker,Type,Amount,Reason,Paid';
         const csvRows: string[] = [];
@@ -318,12 +304,6 @@ export default function WorkshopFilesManager({ workshopId, workshopName }: Works
       }
 
       // 6) Payments CSV - grouped by date
-      const { data: paymentsData } = await supabase
-        .from('payments')
-        .select('*')
-        .eq('workshop_id', workshopId)
-        .order('payment_date', { ascending: true });
-
       if (paymentsData && paymentsData.length > 0) {
         const csvHeader = 'Date,Paid To,Amount,Reason,Status,Added By';
         const csvRows: string[] = [];
@@ -337,12 +317,6 @@ export default function WorkshopFilesManager({ workshopId, workshopName }: Works
       }
 
       // 7) Income CSV - grouped by date
-      const { data: incomeData } = await supabase
-        .from('income')
-        .select('*')
-        .eq('workshop_id', workshopId)
-        .order('income_date', { ascending: true });
-
       if (incomeData && incomeData.length > 0) {
         const csvHeader = 'Date,Amount,Description,Added By';
         const csvRows: string[] = [];
@@ -433,6 +407,7 @@ export default function WorkshopFilesManager({ workshopId, workshopName }: Works
                 size="sm"
                 onClick={downloadAllFiles}
                 disabled={downloadingAll}
+                aria-label={t('files.downloadAll')}
                 className="gap-1.5"
               >
                 {downloadingAll ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FolderDown className="w-3.5 h-3.5" />}
