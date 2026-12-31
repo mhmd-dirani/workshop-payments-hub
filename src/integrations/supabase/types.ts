@@ -1272,6 +1272,16 @@ export type Database = {
         }
         Returns: boolean
       }
+      record_person_debt_repayment: {
+        Args: {
+          _amount: number
+          _debt_type: string
+          _description?: string
+          _payment_date: string
+          _person_name: string
+        }
+        Returns: Json
+      }
       record_worker_debt_repayment: {
         Args: {
           _amount: number

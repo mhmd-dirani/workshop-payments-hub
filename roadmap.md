@@ -1,7 +1,5 @@
-# Selected security fixes
+# Person-level debt repayments
 
-- [x] Read the seven selected findings and confirm the live access rules.
-- [x] Restrict only the selected policies without modifying financial or file records.
-- [x] Verify access for unassigned accounts and every managed team role using live read-only checks.
-- [x] Confirm financial totals and archive row counts remain unchanged.
-- [x] Check receipt previews/downloads, archive summaries, attendance, and workers on mobile in EN/FR/AR; the recheck resolved all seven selected findings.
+- [x] Add atomic oldest-first repayment across a person’s open general debts.
+- [x] Add translated person-level repayment form and keep totals/history synchronized.
+- [x] Test allocation, server validation, and mobile screens in EN/FR/AR.

@@ -12,6 +12,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Plus, ArrowDownCircle, ArrowUpCircle, Wallet } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
+import { fetchAllPages } from '@/lib/paginate';
 
 export default function Debts() {
   const { t } = useTranslation();
@@ -23,27 +24,19 @@ export default function Debts() {
   const [prefilledPersonName, setPrefilledPersonName] = useState<string>('');
   const [prefilledDebtType, setPrefilledDebtType] = useState<'i_owe' | 'they_owe'>('they_owe');
 
-  // Only admins can access this page
-  if (role !== 'admin') {
-    return <Navigate to="/" replace />;
-  }
-
   const { data: stats } = useQuery({
     queryKey: ['debt-stats'],
+    enabled: role === 'admin',
     queryFn: async () => {
       // Fetch all debts
-      const { data: debts, error: debtsError } = await supabase
+      const debts = await fetchAllPages((from, to) => supabase
         .from('debts')
-        .select('id, amount, debt_type, is_settled, description');
-      
-      if (debtsError) throw debtsError;
+        .select('id, amount, debt_type, is_settled, description, status').order('id').range(from, to));
 
       // Fetch all debt payments
-      const { data: payments, error: paymentsError } = await supabase
+      const payments = await fetchAllPages((from, to) => supabase
         .from('debt_payments')
-        .select('debt_id, amount');
-      
-      if (paymentsError) throw paymentsError;
+        .select('debt_id, amount').order('id').range(from, to));
 
       // Calculate payments per debt
       const paymentsByDebt: Record<string, number> = {};
@@ -57,7 +50,7 @@ export default function Debts() {
       let theyOweTotal = 0;
       let theyOweRemaining = 0;
 
-      debts?.filter(debt => !debt.description?.includes('[WORKER_DEBT]') && (debt as any).status !== 'pending').forEach(debt => {
+      debts?.filter(debt => !debt.description?.includes('[WORKER_DEBT]') && !debt.description?.includes('[ADVANCE_DEBT]') && debt.status !== 'pending').forEach(debt => {
         const paid = paymentsByDebt[debt.id] || 0;
         const remaining = debt.is_settled ? 0 : Number(debt.amount) - paid;
 
@@ -79,6 +72,9 @@ export default function Debts() {
       };
     },
   });
+
+  // Keep hooks in the same order while the role is loading.
+  if (role !== 'admin') return <Navigate to="/" replace />;
 
   const handleAddPayment = (debt: any) => {
     setSelectedDebt(debt);

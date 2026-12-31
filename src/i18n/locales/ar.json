@@ -432,7 +432,18 @@
     "whoPlaceholder": "من؟",
     "howMuchPlaceholder": "كم المبلغ؟",
     "notesPlaceholder": "أي ملاحظات حول هذا الدين...",
-    "descriptionOptional": "الوصف (اختياري)"
+    "descriptionOptional": "الوصف (اختياري)",
+    "repayPerson": "تسجيل سداد للشخص",
+    "oldestFirst": "يُوزّع على أقدم الديون غير المسددة أولاً. تبقى جميع الديون والسدادات في السجل.",
+    "allocationPreview": "توزيع السداد",
+    "recordRepayment": "تسجيل السداد",
+    "repaymentRecorded": "تم تسجيل السداد",
+    "repaymentRecordedDesc": "تم تحديث الرصيد وسجل السداد.",
+    "repaymentFailed": "تعذر تسجيل السداد. حدّث الرصيد وحاول مجدداً.",
+    "positiveAmount": "يجب أن يكون المبلغ أكبر من صفر",
+    "dateRequired": "أدخل تاريخاً صالحاً",
+    "noteTooLong": "الحد الأقصى 500 حرف",
+    "exceedsBalance": "المبلغ يتجاوز الرصيد المتبقي"
   },
   "workers": {
     "title": "العمال",

@@ -60,11 +60,8 @@ export default function PersonDebtCard({
   const paidOverall = payments
     .filter(p => debts.some(d => d.id === p.debt_id))
     .reduce((sum, p) => sum + Number(p.amount), 0);
-  const totalDebt = activeDebts.reduce((sum, d) => sum + Number(d.amount), 0);
-  const totalPaid = payments
-    .filter(p => activeDebts.some(d => d.id === p.debt_id))
-    .reduce((sum, p) => sum + Number(p.amount), 0);
-  const remaining = Math.max(0, totalDebt - totalPaid);
+  const remaining = activeDebts.reduce((sum, d) => sum + Math.max(0, Number(d.amount)
+    - payments.filter(p => p.debt_id === d.id).reduce((s, p) => s + Number(p.amount), 0)), 0);
 
   const getDebtPayments = (debtId: string) => payments.filter(p => p.debt_id === debtId);
   const getDebtRemaining = (debt: Debt) => {
@@ -104,6 +101,7 @@ export default function PersonDebtCard({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['debt-payments'] });
+      queryClient.invalidateQueries({ queryKey: ['debts'] });
       queryClient.invalidateQueries({ queryKey: ['debt-stats'] });
       setPaymentToDelete(null);
       toast({ title: t('debts.paymentDeleted'), description: t('debts.paymentDeletedDesc') });
@@ -225,7 +223,14 @@ export default function PersonDebtCard({
 
         <CollapsibleContent>
           <div className="border-t bg-muted/30">
-            <div className="p-2 md:p-3 border-b flex justify-end">
+            <div className="p-2 md:p-3 border-b flex flex-wrap justify-end gap-2">
+              <Button variant="outline" size="sm" disabled={remaining <= 0} onClick={() => onAddPayment({
+                person_name: personName, debt_type: debtType, amount: remaining,
+                person_repayment: true, debts, payments,
+              } as any)} className="gap-1.5 h-8 text-xs text-success">
+                <Plus className="w-3 h-3" />
+                {t('debts.repayPerson')}
+              </Button>
               <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); onAddDebt(personName); }} className="gap-1.5 h-7 md:h-8 text-xs">
                 <Plus className="w-3 h-3" />
                 {t('debts.addDebtForPerson')}

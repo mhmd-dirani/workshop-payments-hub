@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Loader2, Search } from 'lucide-react';
 import PersonDebtCard from './PersonDebtCard';
 import { groupDebtsByPerson } from '@/lib/debt-utils';
+import { fetchAllPages } from '@/lib/paginate';
 
 interface DebtTableProps {
   debtType: 'i_owe' | 'they_owe';
@@ -22,24 +23,21 @@ export default function DebtTable({ debtType, onAddPayment, onEdit, onAddDebtFor
   const { data: debts, isLoading } = useQuery({
     queryKey: ['debts', debtType],
     queryFn: async () => {
-      const { data, error } = await supabase
+      return fetchAllPages((from, to) => supabase
         .from('debts')
         .select('*')
         .eq('debt_type', debtType)
-        .order('debt_date', { ascending: false });
-      if (error) throw error;
-      return data;
+        .order('debt_date', { ascending: false }).order('id').range(from, to));
     },
   });
 
   const { data: payments } = useQuery({
     queryKey: ['debt-payments'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const data = await fetchAllPages((from, to) => supabase
         .from('debt_payments')
         .select('*')
-        .order('payment_date', { ascending: false });
-      if (error) throw error;
+        .order('payment_date', { ascending: false }).order('id').range(from, to));
 
       // Fetch profiles to show who made each repayment
       const { data: profiles } = await supabase

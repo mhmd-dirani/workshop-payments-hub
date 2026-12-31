@@ -432,7 +432,18 @@
     "whoPlaceholder": "Who?",
     "howMuchPlaceholder": "How much?",
     "notesPlaceholder": "Any notes about this debt...",
-    "descriptionOptional": "Description (optional)"
+    "descriptionOptional": "Description (optional)",
+    "repayPerson": "Repay Person",
+    "oldestFirst": "Applied to the oldest unpaid debts first. All debts and repayments stay in history.",
+    "allocationPreview": "Repayment breakdown",
+    "recordRepayment": "Record Repayment",
+    "repaymentRecorded": "Repayment recorded",
+    "repaymentRecordedDesc": "The balance and repayment history have been updated.",
+    "repaymentFailed": "Could not record the repayment. Refresh the balance and try again.",
+    "positiveAmount": "Amount must be greater than 0",
+    "dateRequired": "Enter a valid date",
+    "noteTooLong": "Maximum 500 characters",
+    "exceedsBalance": "Amount exceeds the remaining balance"
   },
   "workers": {
     "title": "Workers",
