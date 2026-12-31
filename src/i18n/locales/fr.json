@@ -925,7 +925,9 @@
       "attendance_unpaid": "Présences non payées",
       "worker_adjustments_unpaid": "Ajustements non payés",
       "payments_pending": "Paiements en attente",
-      "debts_open": "Dettes ouvertes"
+      "debts_open": "Dettes ouvertes",
+      "debts_all": "Dettes (toutes conservées, y compris remboursées)",
+      "debt_payments_all": "Remboursements de dettes (tous conservés)"
     }
   },
   "finished": {

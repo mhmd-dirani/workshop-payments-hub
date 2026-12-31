@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Input } from '@/components/ui/input';
 import { Loader2, Search } from 'lucide-react';
 import PersonDebtCard from './PersonDebtCard';
+import { groupDebtsByPerson } from '@/lib/debt-utils';
 
 interface DebtTableProps {
   debtType: 'i_owe' | 'they_owe';
@@ -63,16 +64,8 @@ export default function DebtTable({ debtType, onAddPayment, onEdit, onAddDebtFor
     );
   }
 
-  // Group debts by person name
-  const groupedDebts = new Map<string, any[]>();
-  debts?.forEach(debt => {
-    const debtAny = debt as any;
-    if (!debt.is_settled && !debt.description?.includes('[WORKER_DEBT]') && debtAny.status !== 'pending') {
-      const existing = groupedDebts.get(debt.person_name) || [];
-      existing.push(debt);
-      groupedDebts.set(debt.person_name, existing);
-    }
-  });
+  // Group debts by person name — repaid debts stay listed, marked as settled
+  const groupedDebts = groupDebtsByPerson((debts || []) as any[]);
 
   // Filter by search term
   const filteredPersons = searchTerm.trim()
@@ -84,6 +77,7 @@ export default function DebtTable({ debtType, onAddPayment, onEdit, onAddDebtFor
   // Calculate filtered total
   const getRemaining = (personDebts: any[]) => {
     return personDebts.reduce((total, debt) => {
+      if (debt.is_settled) return total;
       const paid = payments
         ?.filter(p => p.debt_id === debt.id)
         .reduce((sum, p) => sum + Number(p.amount), 0) || 0;

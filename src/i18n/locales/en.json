@@ -928,7 +928,9 @@
       "attendance_unpaid": "Unpaid attendance",
       "worker_adjustments_unpaid": "Unpaid worker adjustments",
       "payments_pending": "Pending payments",
-      "debts_open": "Open debts"
+      "debts_open": "Open debts",
+      "debts_all": "Debts (all kept, including repaid)",
+      "debt_payments_all": "Debt repayments (all kept)"
     }
   },
   "finished": {

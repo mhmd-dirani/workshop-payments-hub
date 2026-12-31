@@ -59,7 +59,7 @@ export default function Debts() {
 
       debts?.filter(debt => !debt.description?.includes('[WORKER_DEBT]') && (debt as any).status !== 'pending').forEach(debt => {
         const paid = paymentsByDebt[debt.id] || 0;
-        const remaining = Number(debt.amount) - paid;
+        const remaining = debt.is_settled ? 0 : Number(debt.amount) - paid;
 
         if (debt.debt_type === 'i_owe') {
           iOweTotal += Number(debt.amount);

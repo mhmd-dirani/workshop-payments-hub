@@ -925,7 +925,9 @@
       "attendance_unpaid": "الحضور غير المدفوع",
       "worker_adjustments_unpaid": "تعديلات العمال غير المدفوعة",
       "payments_pending": "المدفوعات المعلقة",
-      "debts_open": "الديون المفتوحة"
+      "debts_open": "الديون المفتوحة",
+      "debts_all": "الديون (تبقى كلها، حتى المسددة)",
+      "debt_payments_all": "سداد الديون (يبقى كله)"
     }
   },
   "finished": {

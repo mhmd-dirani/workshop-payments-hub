@@ -79,8 +79,6 @@ async function buildPreview(admin: any, batch: any) {
       attendance: attDelete,
       worker_adjustments: adjDelete,
       payments: payDelete,
-      debts: debtsDelete,
-      debt_payments: debtPay,
       income: incomeRows,
       holidays: holidaysRows,
       contractor_payments: cpRows,
@@ -94,7 +92,8 @@ async function buildPreview(admin: any, batch: any) {
       attendance_unpaid: attKeep,
       worker_adjustments_unpaid: adjKeep,
       payments_pending: payKeep,
-      debts_open: debtsKeep,
+      debts_all: debtsDelete + debtsKeep,
+      debt_payments_all: debtPay,
     },
     masterDataPreserved: ['workers', 'contractors', 'profiles', 'user_roles', 'workshop_assignments', 'workshops', 'app_settings'],
     preservedTotals,
@@ -194,8 +193,7 @@ Deno.serve(async (req) => {
 
     await safeDel('contractor_budget_purchases', 'purchase_date');
     await safeDel('contractor_payments', 'payment_date');
-    await safeDel('debt_payments', 'payment_date');
-    await safeDel('debts', 'debt_date', (q) => q.eq('is_settled', true));
+    // Debts and their repayments are never removed: repaid debts must stay visible as settled history.
     await safeDel('worker_adjustments', 'work_date', (q) => q.eq('is_paid', true));
     await safeDel('attendance', 'work_date', (q) => q.eq('is_paid', true));
     await safeDel('user_transfers', 'transfer_date');

@@ -51,7 +51,15 @@ export default function PersonDebtCard({
   const [debtToDelete, setDebtToDelete] = useState<string | null>(null);
   const [paymentToDelete, setPaymentToDelete] = useState<Payment | null>(null);
 
+  const [showSettled, setShowSettled] = useState<boolean | null>(null);
+
   const activeDebts = debts.filter(d => !d.is_settled);
+  const settledDebts = debts.filter(d => d.is_settled);
+  // A fully repaid person opens straight onto their settled debts
+  const settledOpen = showSettled ?? activeDebts.length === 0;
+  const paidOverall = payments
+    .filter(p => debts.some(d => d.id === p.debt_id))
+    .reduce((sum, p) => sum + Number(p.amount), 0);
   const totalDebt = activeDebts.reduce((sum, d) => sum + Number(d.amount), 0);
   const totalPaid = payments
     .filter(p => activeDebts.some(d => d.id === p.debt_id))
@@ -102,52 +110,9 @@ export default function PersonDebtCard({
     },
   });
 
-  if (activeDebts.length === 0) return null;
+  if (debts.length === 0) return null;
 
-  return (
-    <>
-    <Card className="shadow-card overflow-hidden">
-      <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-        <CollapsibleTrigger asChild>
-          <div className="p-3 md:p-4 cursor-pointer hover:bg-muted/50 transition-colors">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 md:gap-3 min-w-0">
-                {isOpen ? <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" /> : <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />}
-                <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <User className="w-4 h-4 md:w-5 md:h-5 text-primary" />
-                </div>
-                <div className="min-w-0">
-                  <p className="font-semibold text-sm md:text-base truncate">{personName}</p>
-                  <p className="text-[10px] md:text-xs text-muted-foreground">
-                    {activeDebts.length} {activeDebts.length === 1 ? t('debts.debt') : t('debts.debtsLabel')}
-                  </p>
-                </div>
-              </div>
-              <div className="text-right flex-shrink-0">
-                <p className={`font-mono font-bold text-sm md:text-lg ${debtType === 'they_owe' ? 'text-success' : 'text-destructive'}`}>
-                  {debtType === 'they_owe' ? '+' : '-'}{remaining.toLocaleString('fr-FR')}
-                </p>
-                {totalPaid > 0 && (
-                  <p className="text-[10px] md:text-xs text-success">
-                    {t('debts.paid')}: {totalPaid.toLocaleString('fr-FR')}
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-        </CollapsibleTrigger>
-
-        <CollapsibleContent>
-          <div className="border-t bg-muted/30">
-            <div className="p-2 md:p-3 border-b flex justify-end">
-              <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); onAddDebt(personName); }} className="gap-1.5 h-7 md:h-8 text-xs">
-                <Plus className="w-3 h-3" />
-                {t('debts.addDebtForPerson')}
-              </Button>
-            </div>
-
-            <div className="divide-y">
-              {activeDebts.map((debt) => {
+  const renderDebt = (debt: Debt) => {
                 const debtPayments = getDebtPayments(debt.id);
                 const debtRemaining = getDebtRemaining(debt);
                 const debtPaid = debtPayments.reduce((sum, p) => sum + Number(p.amount), 0);
@@ -161,20 +126,28 @@ export default function PersonDebtCard({
                             {format(new Date(debt.debt_date), 'dd/MM/yyyy')}
                           </Badge>
                           <span className="font-mono text-sm">{Number(debt.amount).toLocaleString('fr-FR')} CFA</span>
+                          {debt.is_settled && (
+                            <Badge variant="outline" className="text-[10px] px-1 py-0 gap-0.5 border-success text-success">
+                              <CheckCircle className="w-2.5 h-2.5" />
+                              {t('debts.settled')}
+                            </Badge>
+                          )}
                         </div>
                         {debt.description && <p className="text-xs text-muted-foreground mt-1 truncate">{debt.description}</p>}
                       </div>
                       <div className="text-right flex-shrink-0">
-                        <p className="font-mono font-bold text-sm">{debtRemaining.toLocaleString('fr-FR')}</p>
+                        <p className="font-mono font-bold text-sm">{(debt.is_settled ? 0 : debtRemaining).toLocaleString('fr-FR')}</p>
                         {debtPaid > 0 && <p className="text-[10px] text-success">-{debtPaid.toLocaleString('fr-FR')}</p>}
                       </div>
                     </div>
 
                     <div className="flex items-center justify-end gap-1 mt-2 pt-2 border-t border-dashed">
-                      <Button variant="ghost" size="icon" onClick={() => onAddPayment({ ...debt, person_name: personName })} className="h-6 w-6 md:h-7 md:w-7 text-success hover:text-success">
-                        <Plus className="w-3 h-3 md:w-3.5 md:h-3.5" />
-                      </Button>
-                      {debtRemaining === 0 && (
+                      {!debt.is_settled && (
+                        <Button variant="ghost" size="icon" onClick={() => onAddPayment({ ...debt, person_name: personName })} className="h-6 w-6 md:h-7 md:w-7 text-success hover:text-success">
+                          <Plus className="w-3 h-3 md:w-3.5 md:h-3.5" />
+                        </Button>
+                      )}
+                      {debtRemaining === 0 && !debt.is_settled && (
                         <Button variant="ghost" size="icon" onClick={() => markAsSettled.mutate(debt.id)} className="h-6 w-6 md:h-7 md:w-7 text-primary hover:text-primary">
                           <CheckCircle className="w-3 h-3 md:w-3.5 md:h-3.5" />
                         </Button>
@@ -213,8 +186,72 @@ export default function PersonDebtCard({
                     )}
                   </div>
                 );
-              })}
+  };
+
+  return (
+    <>
+    <Card className="shadow-card overflow-hidden">
+      <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+        <CollapsibleTrigger asChild>
+          <div className="p-3 md:p-4 cursor-pointer hover:bg-muted/50 transition-colors">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 md:gap-3 min-w-0">
+                {isOpen ? <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" /> : <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />}
+                <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <User className="w-4 h-4 md:w-5 md:h-5 text-primary" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-semibold text-sm md:text-base truncate">{personName}</p>
+                  <p className="text-[10px] md:text-xs text-muted-foreground">
+                    {activeDebts.length > 0 && <>{activeDebts.length} {activeDebts.length === 1 ? t('debts.debt') : t('debts.debtsLabel')}</>}
+                    {activeDebts.length > 0 && settledDebts.length > 0 && ' · '}
+                    {settledDebts.length > 0 && <span className="text-success">{settledDebts.length} {t('debts.settled')}</span>}
+                  </p>
+                </div>
+              </div>
+              <div className="text-right flex-shrink-0">
+                <p className={`font-mono font-bold text-sm md:text-lg ${debtType === 'they_owe' ? 'text-success' : 'text-destructive'}`}>
+                  {debtType === 'they_owe' ? '+' : '-'}{remaining.toLocaleString('fr-FR')}
+                </p>
+                {paidOverall > 0 && (
+                  <p className="text-[10px] md:text-xs text-success">
+                    {t('debts.paid')}: {paidOverall.toLocaleString('fr-FR')}
+                  </p>
+                )}
+              </div>
             </div>
+          </div>
+        </CollapsibleTrigger>
+
+        <CollapsibleContent>
+          <div className="border-t bg-muted/30">
+            <div className="p-2 md:p-3 border-b flex justify-end">
+              <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); onAddDebt(personName); }} className="gap-1.5 h-7 md:h-8 text-xs">
+                <Plus className="w-3 h-3" />
+                {t('debts.addDebtForPerson')}
+              </Button>
+            </div>
+
+            <div className="divide-y">
+              {activeDebts.map(renderDebt)}
+            </div>
+
+            {settledDebts.length > 0 && (
+              <div className="border-t">
+                <button
+                  type="button"
+                  onClick={() => setShowSettled(!settledOpen)}
+                  className="w-full flex items-center justify-between gap-2 p-2 md:p-3 text-xs font-medium text-success hover:bg-muted/50 transition-colors"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <CheckCircle className="w-3.5 h-3.5" />
+                    {t('debts.settledDebts')} ({settledDebts.length})
+                  </span>
+                  {settledOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5 rtl:rotate-180" />}
+                </button>
+                {settledOpen && <div className="divide-y border-t">{settledDebts.map(renderDebt)}</div>}
+              </div>
+            )}
           </div>
         </CollapsibleContent>
       </Collapsible>
